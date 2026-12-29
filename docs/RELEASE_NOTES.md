@@ -1,3 +1,7 @@
+# Browser Assistant 3.1.4
+
+- Replace deprecated TypeScript `module: "none"` with `module: "preserve"`; extension source files remain classic scripts without module imports/exports.
+
 # Browser Assistant 3.1.3
 
 - Added authenticated remote Ollama support (`OLLAMA_HOST` + `OLLAMA_API_KEY`) to connect the Kaggle GPU + ngrok model notebook (`qwen3-coder:30b` / `qwen2.5-coder:14b`) as an optional fallback:

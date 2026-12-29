@@ -1,3 +1,7 @@
+# 3.1.4
+
+- Replace deprecated TypeScript `module: "none"` with `module: "preserve"` to keep classic extension scripts compiling without the TypeScript 6 deprecation diagnostic.
+
 # 3.1.3
 
 - Add authenticated remote Ollama support (`OLLAMA_HOST` + `OLLAMA_API_KEY`) for connecting the Kaggle GPU + ngrok notebook (`qwen3-coder:30b` / `qwen2.5-coder:14b`):
