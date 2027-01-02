@@ -1,3 +1,8 @@
+# 3.1.5
+
+- Update `README.md` with step-by-step installation, provider setup (Groq, Google Gemini backup, local Ollama, and Kaggle GPU + ngrok remote Ollama), Docker, update, and GitHub Releases instructions for `harshavrdhnrdy069-cloud/browser-assistant`.
+- Restore `server/.env.example` template so fresh installs and release packaging include the full environment configuration example.
+
 # 3.1.4
 
 - Replace deprecated TypeScript `module: "none"` with `module: "preserve"` to keep classic extension scripts compiling without the TypeScript 6 deprecation diagnostic.

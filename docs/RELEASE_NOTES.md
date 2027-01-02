@@ -1,3 +1,8 @@
+# Browser Assistant 3.1.5
+
+- Updated `README.md` with complete installation, update, and provider setup instructions (Git clone, Chrome unpacked load, Windows/macOS/Linux Python virtual environment setup, Groq, optional Google Gemini backup, local Ollama, Kaggle GPU + ngrok remote Ollama, Docker, GitHub Releases, and upstream npm).
+- Restored `server/.env.example` so fresh installs and release archives include the full configuration template.
+
 # Browser Assistant 3.1.4
 
 - Replace deprecated TypeScript `module: "none"` with `module: "preserve"`; extension source files remain classic scripts without module imports/exports.

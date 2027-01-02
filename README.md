@@ -31,26 +31,31 @@ Reloading during solving/submission stops rather than submitting twice. Starting
 a single question still solves just that question. Batch behavior has fixture tests;
 completion on the live portal has not been verified.
 
-Use Chrome, Python **3.11+**, and either a Groq key or an installed Ollama model for text scans. Building from source or running contributor tests requires Node.js **22.18+**. Chrome internal pages cannot run content scripts; other Chromium browsers are not verified here. Firefox is not supported by this manifest.
+## Installation
 
-### Install and update with npm
+Use Google Chrome, Python **3.11+**, and at least one AI provider (a Groq API key for cloud text/vision scans, an optional Google Gemini backup key, or Ollama for local/remote text fallback). Building from source or running contributor tests also requires Node.js **22.18+**. Chrome internal pages cannot run content scripts; Firefox is not supported by this manifest.
 
-In a dedicated folder, run `npm init -y` and then `npm install browser-assistant`. The package includes the compiled Chrome extension and the local Python backend.
+### 1. Install from this GitHub repository (recommended)
 
-1. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `node_modules/browser-assistant/extension` inside your folder.
-2. Create and activate a Python 3.11+ virtual environment in your folder. Install the backend dependencies with `python -m pip install --require-hashes -r node_modules/browser-assistant/server/requirements.lock.txt`.
-3. Copy `node_modules/browser-assistant/server/.env.example` to `.env` in your folder. Set `HISTORY_DB_PATH=./scan_history.db` in that copy and configure a provider as described below. Keep this file and the database beside `node_modules` so they persist across upgrades.
-4. From your folder, start the backend with `python -m uvicorn --app-dir node_modules/browser-assistant/server --env-file .env --host 127.0.0.1 --port 8000 main:app`. Check `http://127.0.0.1:8000/health`.
+Clone the repository and move into the project folder:
 
-If you're moving from a ZIP install, copy your existing `server/.env` and `server/scan_history.db`, if present, into the new folder to keep your provider settings and scan history.
+```bash
+git clone https://github.com/harshavrdhnrdy069-cloud/browser-assistant.git
+cd browser-assistant
+```
 
-To upgrade, stop the backend and run `npm install browser-assistant@latest` from the same folder. Rerun the Python dependency install, restart the backend, and click **Reload** on the extension card in `chrome://extensions`. Refresh any open tabs where you use the extension.
+#### Build the Chrome extension
 
-### Install from GitHub
+```bash
+npm ci
+npm run build
+```
 
-Download the backend ZIP or clone this repository, then open a terminal in the extracted backend folder or repository root. Versioned extension, backend, and source ZIPs with SHA-256 checksums are available on the [GitHub Releases page](https://github.com/JaswanthCodeHub/browser-assistant/releases).
+This compiles the TypeScript sources in `extension/src/` into `extension/`.
 
-### Windows PowerShell
+#### Set up the Python backend
+
+**Windows PowerShell:**
 
 ```powershell
 if (-not (Test-Path '.\.venv\Scripts\python.exe')) {
@@ -60,38 +65,102 @@ if (-not (Test-Path '.\.venv\Scripts\python.exe')) {
 if (-not (Test-Path 'server\.env')) {
     Copy-Item server\.env.example server\.env
 }
-# Edit server\.env as described below, then:
-.\.venv\Scripts\python.exe server\main.py
 ```
 
-### macOS / Linux
+**macOS / Linux:**
 
 ```bash
 python3.11 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r server/requirements.lock.txt
-cp server/.env.example server/.env
-# Edit server/.env as described below, then:
+cp -n server/.env.example server/.env
+```
+
+If the Windows `py` launcher cannot find your installed Python, pass its full path instead (for example, `& 'C:\path\to\python.exe' -m venv .venv`). Always install dependencies and run the server through the same virtual environment.
+
+#### Configure a provider in `server/.env`
+
+Open `server/.env` and configure one or more providers:
+
+- **Groq (recommended for text and required for Vision scans):** Set `GROQ_API_KEY` to your key from [Groq Console](https://console.groq.com/). You can optionally add backup keys in `GROQ_API_KEY_2` through `GROQ_API_KEY_7` for rate-limit fallback.
+- **Google Gemini (optional backup):** Set `GEMINI_API_KEY` (and optional `GEMINI_API_KEY_2` / `GEMINI_API_KEY_3`) and `GEMINI_MODEL` (default `gemini-3-flash-preview`) to back up Groq on text/vision errors and Ask screen-share requests.
+- **Local Ollama (optional text fallback):** Install [Ollama](https://github.com/ollama/ollama), run `ollama pull llama3`, ensure the Ollama service is running, and set `ENABLE_OLLAMA_FALLBACK=true` and `OLLAMA_MODEL` to your installed model. Leave all Groq keys empty if you want text inference to stay strictly on Ollama (vision scans require Groq, with optional Gemini backup).
+- **Remote Ollama via Kaggle GPU + ngrok (optional):** Import [notebooks/browser-assistant-kaggle-ollama.ipynb](notebooks/browser-assistant-kaggle-ollama.ipynb) as a private Kaggle notebook (GPU T4 x2 for `qwen3-coder:30b` or GPU T4 for `qwen2.5-coder:14b`), add `NGROK_AUTHTOKEN` and `ASSISTANT_API_TOKEN` in Kaggle Secrets, run all cells, and set `ENABLE_OLLAMA_FALLBACK=true`, `OLLAMA_HOST`, `OLLAMA_MODEL`, and `OLLAMA_API_KEY` in `server/.env`. Non-loopback authenticated hosts require HTTPS.
+
+Model IDs in `server/.env.example` match implementation defaults, not a guarantee that every model is available to your account. See [configuration and troubleshooting](docs/SETUP.md) for all environment variables.
+
+#### Start the backend
+
+**Windows PowerShell:**
+
+```powershell
+.\.venv\Scripts\python.exe server\main.py
+```
+
+**macOS / Linux:**
+
+```bash
 cd server
 ../.venv/bin/python main.py
 ```
 
-Use Python 3.11 or later. If the Windows launcher cannot find your installed Python, use its full executable path in the environment creation command. For example, in PowerShell run `& 'C:\path\to\python.exe' -m venv .venv`. Install and run the backend through the same virtual environment.
+Verify the server is running by opening `http://127.0.0.1:8000/health` in Chrome. A JSON response containing `"status": "ok"` confirms the backend is online (it does not test provider authentication).
 
-### Configure a provider
+#### Load the extension in Chrome
 
-For cloud inference, set `GROQ_API_KEY` in your `.env` to your own key from [Groq Console](https://console.groq.com/). Text and vision model IDs are configurable; provider availability and account access can change. The example matches implementation defaults, not a guarantee that a model is available to your account.
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `extension` folder inside your cloned `browser-assistant` directory (the folder containing `manifest.json`).
+4. Open `http://127.0.0.1:8000/practice` and try the floating panel's **Text Scan**. Review the answer before trying automation with **Start**.
 
-For local text inference, install [Ollama](https://github.com/ollama/ollama), run `ollama pull llama3`, and ensure its service is running. Leave all Groq key fields empty to keep text inference on Ollama; when a Groq key is present, Groq is tried first. Set `OLLAMA_MODEL` to an installed model name. Vision scans require Groq and have no Ollama fallback. See [configuration and troubleshooting](docs/SETUP.md).
+#### Update an existing Git clone install
 
-### Install and try the extension
+```bash
+git pull origin main
+npm ci
+npm run build
+```
 
-1. Extract the extension ZIP from Releases. If using a clone or the source ZIP, run `npm ci` and `npm run build` from its root to prepare the `extension` folder.
-2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the prepared folder containing `manifest.json`.
-3. Open `http://127.0.0.1:8000/health`. A JSON `status: "ok"` confirms the backend is running; it does not test model access.
-4. Open `http://127.0.0.1:8000/practice`, then use the floating panel's Text Scan. Review the answer before trying automation with Start.
-5. For a local source checkout, run `npm run build` after updating the project. When the build version changes, Chrome reloads the unpacked extension once Browser Assistant is idle. A backend started with `server/main.py` also switches to the new version in the same terminal. Start it once with the updated launcher if an older backend is still running. For ZIP and npm installs, reload the extension manually after upgrading.
+Then rerun the Python dependency install (in case dependencies changed):
 
-The toolbar popup reports backend status and provides backend settings, Agentic settings, keyboard shortcuts, and the separate-panel launcher. In-page shortcuts are backtick (open), `]` (close), `\` (vision scan), and `[` (minimal mode), plus the Control + Shift chords **⌃⇧O / ⌃⇧X / ⌃⇧S / ⌃⇧M** for the same four actions. The same four actions are also registered as browser-level Chrome commands, so they keep working on pages that swallow key events or when focus is inside an iframe; reassign them at `chrome://extensions/shortcuts`.
+- **Windows PowerShell:** `.\.venv\Scripts\python.exe -m pip install --require-hashes -r server\requirements.lock.txt`
+- **macOS / Linux:** `.venv/bin/python -m pip install --require-hashes -r server/requirements.lock.txt`
+
+Restart the backend (or let `server/main.py` auto-switch when run from the same terminal), click **Reload** on the extension card in `chrome://extensions` (or let idle auto-reload pick up a version bump), and refresh any open tabs where you use the extension.
+
+### 2. Install from GitHub Releases (no build step)
+
+Download the latest versioned extension, backend, and source ZIPs (with SHA-256 checksums) from the [GitHub Releases page](https://github.com/harshavrdhnrdy069-cloud/browser-assistant/releases):
+
+1. Extract `browser-assistant-extension-v<version>.zip` and load the extracted folder in `chrome://extensions` via **Load unpacked**.
+2. Extract `browser-assistant-backend-v<version>.zip`, create a Python 3.11+ virtual environment inside it, install `server/requirements.lock.txt`, copy `server/.env.example` to `server/.env`, configure your provider, and run `server/main.py` using the commands above.
+
+### 3. Install with Docker
+
+Copy `server/.env.example` to `server/.env`, configure your provider, then run from the repository root:
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+```
+
+See [Docker setup details](docs/SETUP.md#docker) for host Ollama access and storage notes.
+
+### 4. Install and update with npm (upstream package)
+
+In a dedicated folder, run `npm init -y` and then `npm install browser-assistant`. The package includes the compiled Chrome extension and the local Python backend.
+
+1. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `node_modules/browser-assistant/extension` inside your folder.
+2. Create and activate a Python 3.11+ virtual environment in your folder. Install the backend dependencies with `python -m pip install --require-hashes -r node_modules/browser-assistant/server/requirements.lock.txt`.
+3. Copy `node_modules/browser-assistant/server/.env.example` to `.env` in your folder. Set `HISTORY_DB_PATH=./scan_history.db` in that copy and configure a provider as described above. Keep this file and the database beside `node_modules` so they persist across upgrades.
+4. From your folder, start the backend with `python -m uvicorn --app-dir node_modules/browser-assistant/server --env-file .env --host 127.0.0.1 --port 8000 main:app`. Check `http://127.0.0.1:8000/health`.
+
+If you're moving from a ZIP install, copy your existing `server/.env` and `server/scan_history.db`, if present, into the new folder to keep your provider settings and scan history.
+
+To upgrade, stop the backend and run `npm install browser-assistant@latest` from the same folder. Rerun the Python dependency install, restart the backend, and click **Reload** on the extension card in `chrome://extensions`. Refresh any open tabs where you use the extension.
+
+### Shortcuts and toolbar popup
+
+The toolbar popup reports backend status (including backend version, Groq, Gemini, and Ollama status) and provides backend settings, Agentic settings, keyboard shortcuts, and the separate-panel launcher. In-page shortcuts are backtick (open), `]` (close), `\` (vision scan), and `[` (minimal mode), plus the Control + Shift chords **⌃⇧O / ⌃⇧X / ⌃⇧S / ⌃⇧M** for the same four actions. The same four actions are also registered as browser-level Chrome commands, so they keep working on pages that swallow key events or when focus is inside an iframe; reassign them at `chrome://extensions/shortcuts`.
 
 ## Data and permissions
 
